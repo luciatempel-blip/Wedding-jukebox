@@ -10,6 +10,8 @@ export interface SearchResult {
   category?: 'house' | 'afrikaans' | 'party' | 'romantic';
 }
 
+export type SearchCategory = 'all' | NonNullable<SearchResult['category']>;
+
 const JUNK_REGEX = /karaoke|tribute|made famous|originally performed|lullaby|instrumental version|8-bit|music box/i;
 
 // Cache map in memory for search results
@@ -387,21 +389,30 @@ export const CURATED_WEDDING_PICKS: SearchResult[] = [
 export async function searchSongs(
   query: string,
   config: JukeboxConfig,
-  limit = 15
+  limit = 15,
+  category: SearchCategory = 'all'
 ): Promise<SearchResult[]> {
   const q = query.trim();
-  if (!q) return [];
+  if (!q && category === 'all') return [];
 
   const apiKey = (config.youtubeApiKey || '').trim();
-  const cacheKey = `${normalizeText(q)}_${limit}_${apiKey}_${config.regionCode || ''}`;
+  const cacheKey = `${normalizeText(q)}_${category}_${limit}_${apiKey}_${config.regionCode || ''}`;
   if (searchCache.has(cacheKey)) {
     return searchCache.get(cacheKey)!;
   }
 
-  // 1. First check curated list for instant instant match
+  const categoryLabel = category === 'all' ? '' : {
+    house: 'House & Dance',
+    afrikaans: 'Afrikaans',
+    party: 'Party music',
+    romantic: 'Romantic music'
+  }[category];
+
+  // First check curated songs for instant matches.
   const normQ = normalizeText(q);
   const matchedCurated = CURATED_WEDDING_PICKS.filter(
-    p => normalizeText(p.title).includes(normQ) || normalizeText(p.artist).includes(normQ)
+    p => (category === 'all' || p.category === category) &&
+      (!normQ || normalizeText(p.title).includes(normQ) || normalizeText(p.artist).includes(normQ))
   );
 
   // 2. Query YouTube Data API v3
@@ -411,7 +422,7 @@ export async function searchSongs(
       url.searchParams.set('part', 'snippet');
       url.searchParams.set('type', 'video');
       url.searchParams.set('maxResults', String(limit));
-      url.searchParams.set('q', `${q} official audio music`);
+      url.searchParams.set('q', `${q} ${categoryLabel || ''} official audio music`.trim());
       url.searchParams.set('videoEmbeddable', 'true');
       url.searchParams.set('videoSyndicated', 'true');
       url.searchParams.set('key', apiKey);
@@ -480,6 +491,7 @@ export async function searchSongs(
     return matchedCurated;
   }
 
+  if (category !== 'all') return [];
   return CURATED_WEDDING_PICKS.slice(0, limit);
 }
 

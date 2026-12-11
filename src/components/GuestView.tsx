@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { JukeboxConfig, SongItem, NowPlaying } from '../types';
-import { searchSongs, SearchResult, CURATED_WEDDING_PICKS } from '../services/api';
+import { searchSongs, SearchResult, SearchCategory, CURATED_WEDDING_PICKS } from '../services/api';
 import { addQueueSong, DuplicateQueueSongError } from '../services/db';
 import { Search, Music, Heart, Sparkles, Check, Clock, Radio, UserCheck, Flame, Disc } from 'lucide-react';
 import { Thumbnail } from './Thumbnail';
@@ -20,7 +20,7 @@ const CATEGORIES = [
   { id: 'afrikaans', label: 'Afrikaans Treffers', icon: Disc },
   { id: 'party', label: 'Party Favourites', icon: Music },
   { id: 'romantic', label: 'Stadige Dans', icon: Heart },
-];
+] as const;
 
 export const GuestView: React.FC<GuestViewProps> = ({
   config,
@@ -33,7 +33,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState<SearchCategory>('all');
   const [addingKey, setAddingKey] = useState<string | null>(null);
   const [mySongKeys, setMySongKeys] = useState<string[]>([]);
   const [filterMyRequests, setFilterMyRequests] = useState(false);
@@ -60,7 +60,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
 
   // Perform search with debounce exclusively via YouTube
   useEffect(() => {
-    if (!searchQuery.trim()) {
+    if (!searchQuery.trim() && selectedCategory === 'all') {
       setSearchResults([]);
       setIsSearching(false);
       return;
@@ -69,7 +69,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const results = await searchSongs(searchQuery, config, 15);
+        const results = await searchSongs(searchQuery, config, 15, selectedCategory);
         setSearchResults(results);
       } catch (err) {
         console.error('YouTube search error:', err);
@@ -80,7 +80,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, config]);
+  }, [searchQuery, selectedCategory, config]);
 
   // Status helper for a song
   const getSongStatus = (key: string): { isQueued: boolean; isPlayed: boolean; replayMinutesLeft: number } => {
@@ -291,12 +291,33 @@ export const GuestView: React.FC<GuestViewProps> = ({
             )}
           </div>
 
+          {/* Browse or narrow results by genre */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                    selectedCategory === cat.id
+                      ? 'bg-[#476127] text-white shadow-xs'
+                      : 'bg-white text-[#756c64] border border-[#ebdcd2] hover:bg-[#f5e6dc]'
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Search Results List */}
-          {searchQuery.trim() ? (
+          {searchQuery.trim() || selectedCategory !== 'all' ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#756c64]">
-                  YouTube Search Results
+                  {searchQuery.trim() ? 'YouTube Search Results' : `${CATEGORIES.find(cat => cat.id === selectedCategory)?.label} Songs`}
                 </span>
                 {isSearching && (
                   <span className="text-xs text-[#b85433] animate-pulse">Searching YouTube...</span>
@@ -306,7 +327,9 @@ export const GuestView: React.FC<GuestViewProps> = ({
               {searchResults.length === 0 && !isSearching ? (
                 <div className="bg-white rounded-2xl p-6 text-center border border-[#ebdcd2]">
                   <p className="text-sm font-medium text-[#756c64]">
-                    No videos found for "{searchQuery}". Check the spelling or try another song title!
+                    {searchQuery.trim()
+                      ? `No videos found for "${searchQuery}". Check the spelling or try another song title!`
+                      : `No songs found in this genre. Try another category or search for a song.`}
                   </p>
                 </div>
               ) : (
@@ -365,27 +388,6 @@ export const GuestView: React.FC<GuestViewProps> = ({
                     Tap any song to add it straight to the queue
                   </p>
                 </div>
-              </div>
-
-              {/* Category Pills */}
-              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                {CATEGORIES.map((cat) => {
-                  const Icon = cat.icon;
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
-                        selectedCategory === cat.id
-                          ? 'bg-[#476127] text-white shadow-xs'
-                          : 'bg-white text-[#756c64] border border-[#ebdcd2] hover:bg-[#f5e6dc]'
-                      }`}
-                    >
-                      <Icon className="w-3 h-3" />
-                      {cat.label}
-                    </button>
-                  );
-                })}
               </div>
 
               {/* Suggestions Grid */}
