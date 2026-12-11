@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ViewMode, JukeboxConfig, NowPlaying } from '../types';
-import { Music, Radio, Shield, Lock } from 'lucide-react';
+import { Music, Radio, Shield, Lock, Menu, X } from 'lucide-react';
 
 interface NavigationProps {
   currentView: ViewMode;
@@ -32,8 +32,10 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [pinTarget, setPinTarget] = useState<ViewMode | null>(null);
   const [enteredPin, setEnteredPin] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleNavClick = (view: ViewMode, locked: boolean) => {
+    setMobileMenuOpen(false);
     if (locked && !adminUnlocked) {
       setPinTarget(view);
       setEnteredPin('');
@@ -59,12 +61,15 @@ export const Navigation: React.FC<NavigationProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#FCFAF5]/90 backdrop-blur-md border-b border-[#ebdcd2] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-16 flex flex-wrap items-center justify-between gap-3">
 
           {/* Brand & Couple Names */}
           <div
-            onClick={() => onSelectView('guest')}
-            className="cursor-pointer flex items-center gap-2.5 min-w-0"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onSelectView('guest');
+            }}
+            className="cursor-pointer flex items-center gap-2.5 min-w-0 flex-1 md:flex-none"
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#476127] to-[#35491c] flex items-center justify-center text-white shadow-xs shrink-0">
               <Music className="w-5 h-5 text-[#f6d87b]" />
@@ -87,8 +92,8 @@ export const Navigation: React.FC<NavigationProps> = ({
             </div>
           )}
 
-          {/* Tabs */}
-          <nav className="flex items-center gap-1 bg-[#f5e6dc]/60 p-1 rounded-full border border-[#ebdcd2] shrink-0">
+          {/* Desktop tabs */}
+          <nav className="hidden md:flex items-center gap-1 bg-[#f5e6dc]/60 p-1 rounded-full border border-[#ebdcd2] shrink-0">
             {TABS.map((tab) => {
               const active = currentView === tab.view;
               return (
@@ -108,6 +113,52 @@ export const Navigation: React.FC<NavigationProps> = ({
               );
             })}
           </nav>
+
+          {/* Mobile menu */}
+          <button
+            type="button"
+            className="md:hidden shrink-0 w-10 h-10 flex items-center justify-center rounded-xl border border-[#ebdcd2] bg-white text-[#2B2622]"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-menu"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
+          {mobileMenuOpen && (
+            <nav
+              id="mobile-navigation-menu"
+              aria-label="Main navigation"
+              className="md:hidden absolute right-4 top-full z-50 mt-2 w-56 rounded-2xl border border-[#ebdcd2] bg-[#FCFAF5] p-2 shadow-lg"
+            >
+              {TABS.map((tab) => {
+                const active = currentView === tab.view;
+                return (
+                  <button
+                    key={tab.view}
+                    onClick={() => handleNavClick(tab.view, tab.locked)}
+                    className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                      active
+                        ? 'bg-white text-[#2B2622] shadow-xs'
+                        : 'text-[#756c64] hover:text-[#2B2622] hover:bg-white/60'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span className="flex-1 text-left">{tab.label}</span>
+                    {tab.locked && !adminUnlocked && <Lock className="w-3.5 h-3.5 text-[#b85433]" />}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {nowPlaying && nowPlaying.title && (
+            <div className="md:hidden w-full min-w-0 flex items-center gap-2.5 bg-white border border-[#ebdcd2] rounded-xl py-2 px-3 shadow-xs">
+              <span className="text-[10px] font-bold text-[#d8456f] shrink-0">{isPaused ? 'PAUSED' : 'LIVE'}</span>
+              <p className="text-xs font-semibold text-[#2B2622] truncate">{nowPlaying.title}</p>
+            </div>
+          )}
         </div>
       </header>
 
