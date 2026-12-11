@@ -430,25 +430,36 @@ export const DJConsole: React.FC<DJConsoleProps> = ({
                 </p>
 
                 {/* Live Position & Scrub Bar */}
-                <div className="pt-3 space-y-1.5">
-                  <div className="h-2 w-full bg-[#2B3128] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#f6d87b] to-amber-400 rounded-full transition-all duration-300"
-                      style={{
-                        width: `${
-                          durSec > 0
-                            ? Math.min(100, (posSec / durSec) * 100)
-                            : 0
-                        }%`
-                      }}
-                    />
+                <div className="pt-3 flex items-center gap-3">
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="h-2 w-full bg-[#2B3128] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#f6d87b] to-amber-400 rounded-full transition-all duration-300"
+                        style={{
+                          width: `${
+                            durSec > 0
+                              ? Math.min(100, (posSec / durSec) * 100)
+                              : 0
+                          }%`
+                        }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-xs font-mono text-[#c4beb4]">
+                      <span>{formatTime(posSec)}</span>
+                      <span className="text-[#f6d87b] font-bold">
+                        {formatRemaining(posSec, durSec)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-xs font-mono text-[#c4beb4]">
-                    <span>{formatTime(posSec)}</span>
-                    <span className="text-[#f6d87b] font-bold">
-                      {formatRemaining(posSec, durSec)}
-                    </span>
-                  </div>
+                  <button
+                    onClick={handleSkip}
+                    disabled={!started}
+                    className="w-10 h-10 shrink-0 rounded-xl bg-[#476127] text-white hover:bg-[#5d7c35] transition-all flex items-center justify-center disabled:opacity-50 active:scale-95 shadow-md"
+                    title="Skip to next song"
+                    aria-label="Skip to next song"
+                  >
+                    <SkipForward className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             </div>
@@ -472,14 +483,6 @@ export const DJConsole: React.FC<DJConsoleProps> = ({
                   )}
                 </button>
 
-                <button
-                  onClick={handleSkip}
-                  disabled={!started}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#476127] text-white hover:bg-[#5d7c35] transition-all flex items-center gap-1.5 disabled:opacity-50 active:scale-95 shadow-md"
-                >
-                  <SkipForward className="w-4 h-4" />
-                  Skip Song
-                </button>
               </div>
 
               {/* Crossfade timing controller */}
