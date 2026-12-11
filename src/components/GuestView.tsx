@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { JukeboxConfig, SongItem, NowPlaying } from '../types';
 import { searchSongs, SearchResult, CURATED_WEDDING_PICKS } from '../services/api';
-import { addQueueSong } from '../services/db';
+import { addQueueSong, DuplicateQueueSongError } from '../services/db';
 import { Search, Music, Heart, Sparkles, Check, Clock, Radio, UserCheck, Flame, Disc } from 'lucide-react';
 import { Thumbnail } from './Thumbnail';
 
@@ -151,7 +151,11 @@ export const GuestView: React.FC<GuestViewProps> = ({
       showToast('Added! 🎶 See it in the Up Next tab');
       onSongAdded();
     } catch (err) {
-      showToast('Could not add song. Please try again.');
+      if (err instanceof DuplicateQueueSongError) {
+        showToast('That song is already waiting in the queue!');
+      } else {
+        showToast('Could not add song. Please try again.');
+      }
     } finally {
       setAddingKey(null);
     }

@@ -4,6 +4,39 @@ const LS_QUEUE_KEY = 'wedding_jukebox_local_queue';
 const LS_SETTINGS_KEY = 'wedding_jukebox_local_settings';
 type SharedJukeboxConfig = Pick<JukeboxConfig, 'youtubeApiKey' | 'basePlaylistId' | 'regionCode'>;
 
+function normalizeIdentity(value: string): string {
+  return (value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function songIdentity(song: Pick<SongItem, 'key' | 'title' | 'artist' | 'videoId'>): string {
+  if (song.key) return `key:${normalizeIdentity(song.key)}`;
+  if (song.videoId) return `video:${song.videoId}`;
+  return `title:${normalizeIdentity(song.title)}:${normalizeIdentity(song.artist)}`;
+}
+
+export class DuplicateQueueSongError extends Error {
+  constructor(public title: string) {
+    super(`Duplicate queue song: ${title}`);
+    this.name = 'DuplicateQueueSongError';
+  }
+}
+
+function dedupeActiveQueue(queue: SongItem[]): SongItem[] {
+  const activeIdentities = new Set<string>();
+
+  return queue.filter(song => {
+    if (song.played || song.failed) return true;
+    const identity = songIdentity(song);
+    if (activeIdentities.has(identity)) return false;
+    activeIdentities.add(identity);
+    return true;
+  });
+}
+
 function getLocalQueue(): Record<string, SongItem> {
   try {
     return JSON.parse(localStorage.getItem(LS_QUEUE_KEY) || '{}');
@@ -59,7 +92,7 @@ export async function fetchQueue(config: JukeboxConfig): Promise<SongItem[]> {
         ...data[id],
         id
       })).filter(s => s && s.title);
-      return list.sort((a, b) => (a.order || 0) - (b.order || 0));
+      return dedupeActiveQueue(list.sort((a, b) => (a.order || 0) - (b.order || 0)));
     } catch (err) {
       console.warn('Firebase queue fetch error, falling back to local', err);
     }
@@ -67,13 +100,20 @@ export async function fetchQueue(config: JukeboxConfig): Promise<SongItem[]> {
 
   const local = getLocalQueue();
   const list = Object.keys(local).map(id => ({ ...local[id], id }));
-  return list.sort((a, b) => (a.order || 0) - (b.order || 0));
+  return dedupeActiveQueue(list.sort((a, b) => (a.order || 0) - (b.order || 0)));
 }
 
 export async function addQueueSong(
   config: JukeboxConfig,
   song: Omit<SongItem, 'id' | 'order'>
 ): Promise<string> {
+  const existingQueue = await fetchQueue(config);
+  const identity = songIdentity(song);
+  const duplicate = existingQueue.find(existing =>
+    !existing.played && !existing.failed && songIdentity(existing) === identity
+  );
+  if (duplicate) throw new DuplicateQueueSongError(duplicate.title);
+
   const item: SongItem = {
     ...song,
     id: '',
