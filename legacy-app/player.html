@@ -19,7 +19,6 @@
     <span class="host-title">DJ Console</span>
   </div>
   <div class="host-actions">
- <button id="skipBtn" class="btn mini skip-btn"><i class="fa-solid fa-forward-step"></i> Skip song</button>
 <button id="musicBtn" class="btn ghost mini"><i class="fa-solid fa-pause"></i> Pause music</button>
 <label class="vol" title="Master volume"><i class="fa-solid fa-volume-high"></i> <input id="volSlider" type="range" min="0" max="100" value="100" aria-label="Volume"></label>
 <button id="shuffleBtn" class="btn ghost mini"><i class="fa-solid fa-shuffle"></i> Shuffle requests</button>
@@ -62,8 +61,13 @@
         <div class="np-title" id="npTitle">Waiting to start&hellip;</div>
         <p class="np-artist" id="npArtist"></p>
         <div class="np-progress" id="npBar" hidden>
-          <div class="np-track"><div class="np-fill" id="npFill"></div></div>
-          <div class="np-times"><span id="npPos">0:00</span><span id="npDur">0:00</span></div>
+          <div class="np-progress-main">
+            <div class="np-track"><div class="np-fill" id="npFill"></div></div>
+            <div class="np-times"><span id="npPos">0:00</span><span id="npDur">0:00</span></div>
+          </div>
+          <button id="skipBtn" class="btn mini skip-btn np-skip" type="button" title="Skip to next song" aria-label="Skip to next song">
+            <i class="fa-solid fa-forward-step"></i><span>Skip</span>
+          </button>
         </div>
         <p class="status" id="status"></p>
         <p class="status" id="iosNote" hidden>iPad or iPhone detected. The browser doesn&rsquo;t allow volume control from a web page, so songs play one after another without a blend and the volume slider is off. Use the device&rsquo;s volume buttons, or run this page on a laptop to get the blend.</p>

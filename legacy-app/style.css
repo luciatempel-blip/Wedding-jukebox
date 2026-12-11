@@ -196,10 +196,12 @@ body.player { background: #191c18; color: #fbf8f3; }
 .np-info { flex: 1; min-width: 0; }
 .np-info .np-label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #c4beb4; }
 .np-info .np-title { margin-top: 6px; }
-.np-progress { margin: 8px 0 4px; max-width: 520px; }
+.np-progress { display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; max-width: 520px; }
+.np-progress-main { flex: 1; min-width: 0; }
 .np-progress .np-track { height: 6px; background: #343a31; border-radius: 99px; overflow: hidden; }
 .np-progress .np-fill { height: 100%; width: 0; background: var(--butter); border-radius: 99px; }
 .np-progress .np-times { display: flex; justify-content: space-between; font-size: 12px; color: #c4beb4; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.np-progress .np-skip { min-height: 40px; padding: 0 12px; border-radius: 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; flex: none; }
 
 /* ---------- Admin & Printable Sign ---------- */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 12px 0; }
@@ -363,11 +365,10 @@ h2 #count:not(:empty) {
     border-radius: 11px;
   }
 
-  /* 5. Logical order: Playback -> Utilities -> Volume */
-  #skipBtn     { order: 1; }
-  #musicBtn    { order: 2; }
-  #shuffleBtn  { order: 3; }
-  .more-btn    { order: 4; display: inline-flex; }
+  /* 5. Logical order: Controls -> Volume */
+  #musicBtn    { order: 1; }
+  #shuffleBtn  { order: 2; }
+  .more-btn    { order: 3; display: inline-flex; }
 
   /* Volume slider placed neatly across the bottom */
   .vol {
