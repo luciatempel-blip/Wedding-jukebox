@@ -34,8 +34,8 @@ function decodeHtml(html: string): string {
 }
 
 /**
- * Curated Feelgood Songs: A mixture of House, Deep House, and Afrikaans party classics.
- * Easy for guests to quickly pick their favorite songs without any guessing.
+ * Curated Feelgood Songs: A rotating mix of House, Deep House, Afrikaans favourites,
+ * and current chart hits. Keep this list focused on wedding-friendly crowd favourites.
  */
 export const CURATED_WEDDING_PICKS: SearchResult[] = [
   // --- HOUSE & DEEP HOUSE ANTHEMS ---
@@ -242,6 +242,60 @@ export const CURATED_WEDDING_PICKS: SearchResult[] = [
 
   // --- PARTY & DANCEFLOOR FAVOURITES ---
   {
+    key: generateSongKey('APT.', 'ROSÉ & Bruno Mars'),
+    title: 'APT.',
+    artist: 'ROSÉ & Bruno Mars',
+    art: 'https://i.ytimg.com/vi/ekr3nIexcmY/hqdefault.jpg',
+    videoId: 'ekr3nIexcmY',
+    category: 'party',
+    durationMs: 173000
+  },
+  {
+    key: generateSongKey('Espresso', 'Sabrina Carpenter'),
+    title: 'Espresso',
+    artist: 'Sabrina Carpenter',
+    art: 'https://i.ytimg.com/vi/eVli-tstM5E/hqdefault.jpg',
+    videoId: 'eVli-tstM5E',
+    category: 'party',
+    durationMs: 175000
+  },
+  {
+    key: generateSongKey('luther', 'Kendrick Lamar & SZA'),
+    title: 'luther',
+    artist: 'Kendrick Lamar & SZA',
+    art: 'https://i.ytimg.com/vi/sNY_2TEmzho/hqdefault.jpg',
+    videoId: 'sNY_2TEmzho',
+    category: 'party',
+    durationMs: 177000
+  },
+  {
+    key: generateSongKey('Tshwala Bam', 'TitoM & Yuppe ft. S.N.E & EeQue'),
+    title: 'Tshwala Bam',
+    artist: 'TitoM & Yuppe ft. S.N.E & EeQue',
+    art: 'https://i.ytimg.com/vi/KK4dC7rASYs/hqdefault.jpg',
+    videoId: 'KK4dC7rASYs',
+    category: 'party',
+    durationMs: 355000
+  },
+  {
+    key: generateSongKey('Mnike', 'Tyler ICU & Tumelo.za ft. DJ Maphorisa, Nandipha808, Ceeka RSA & Tyrondee'),
+    title: 'Mnike',
+    artist: 'Tyler ICU & Tumelo.za',
+    art: 'https://i.ytimg.com/vi/g_hgm2Mf6Ag/hqdefault.jpg',
+    videoId: 'g_hgm2Mf6Ag',
+    category: 'party',
+    durationMs: 401000
+  },
+  {
+    key: generateSongKey('Jerusalema', 'Master KG & Nomcebo Zikode'),
+    title: 'Jerusalema',
+    artist: 'Master KG & Nomcebo Zikode',
+    art: 'https://i.ytimg.com/vi/fCZVL_8D048/hqdefault.jpg',
+    videoId: 'fCZVL_8D048',
+    category: 'party',
+    durationMs: 343000
+  },
+  {
     key: generateSongKey('September', 'Earth, Wind & Fire'),
     title: 'September',
     artist: 'Earth, Wind & Fire',
@@ -260,42 +314,6 @@ export const CURATED_WEDDING_PICKS: SearchResult[] = [
     durationMs: 231000
   },
   {
-    key: generateSongKey('Nkalakatha', 'Mandoza'),
-    title: 'Nkalakatha',
-    artist: 'Mandoza',
-    art: 'https://i.ytimg.com/vi/3R3KqB5k7A0/hqdefault.jpg',
-    videoId: '3R3KqB5k7A0',
-    category: 'party',
-    durationMs: 298000
-  },
-  {
-    key: generateSongKey('Special Star', 'Mango Groove'),
-    title: 'Special Star',
-    artist: 'Mango Groove',
-    art: 'https://i.ytimg.com/vi/P2mS3A0hI6w/hqdefault.jpg',
-    videoId: 'P2mS3A0hI6w',
-    category: 'party',
-    durationMs: 226000
-  },
-  {
-    key: generateSongKey('Jerusalema', 'Master KG & Nomcebo Zikode'),
-    title: 'Jerusalema',
-    artist: 'Master KG & Nomcebo Zikode',
-    art: 'https://i.ytimg.com/vi/fCZVL_8D048/hqdefault.jpg',
-    videoId: 'fCZVL_8D048',
-    category: 'party',
-    durationMs: 343000
-  },
-  {
-    key: generateSongKey('Wake Me Up', 'Avicii'),
-    title: 'Wake Me Up',
-    artist: 'Avicii',
-    art: 'https://i.ytimg.com/vi/IcrbM1l_BoI/hqdefault.jpg',
-    videoId: 'IcrbM1l_BoI',
-    category: 'party',
-    durationMs: 247000
-  },
-  {
     key: generateSongKey('Shut Up and Dance', 'WALK THE MOON'),
     title: 'Shut Up and Dance',
     artist: 'WALK THE MOON',
@@ -306,6 +324,33 @@ export const CURATED_WEDDING_PICKS: SearchResult[] = [
   },
 
   // --- STADIGE DANS & ROMANTIES (LOVE SONGS) ---
+  {
+    key: generateSongKey('Die with a Smile', 'Lady Gaga & Bruno Mars'),
+    title: 'Die with a Smile',
+    artist: 'Lady Gaga & Bruno Mars',
+    art: 'https://i.ytimg.com/vi/kPa7bsKwL-c/hqdefault.jpg',
+    videoId: 'kPa7bsKwL-c',
+    category: 'romantic',
+    durationMs: 252000
+  },
+  {
+    key: generateSongKey('Birds of a Feather', 'Billie Eilish'),
+    title: 'Birds of a Feather',
+    artist: 'Billie Eilish',
+    art: 'https://i.ytimg.com/vi/V9PVRfjEBTI/hqdefault.jpg',
+    videoId: 'V9PVRfjEBTI',
+    category: 'romantic',
+    durationMs: 210000
+  },
+  {
+    key: generateSongKey('Ordinary', 'Alex Warren'),
+    title: 'Ordinary',
+    artist: 'Alex Warren',
+    art: 'https://i.ytimg.com/vi/u2ah9tWTkmk/hqdefault.jpg',
+    videoId: 'u2ah9tWTkmk',
+    category: 'romantic',
+    durationMs: 201000
+  },
   {
     key: generateSongKey('Thinking Out Loud', 'Ed Sheeran'),
     title: 'Thinking Out Loud',
