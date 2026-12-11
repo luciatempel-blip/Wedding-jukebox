@@ -28,6 +28,8 @@ Select the environments to use (typically Production, Preview, and Development),
 
 After deploying, enter the YouTube API key, playlist, active database URL, and prohibited words in the admin configuration once. The app saves them to the shared Firebase `/config` path, and other browsers pick them up automatically. Guest limits are synced there too. `VITE_YOUTUBE_API_KEY` remains available as an optional fallback. YouTube search calls run in guest browsers, so the key is visible to users; restrict it in Google Cloud to the YouTube Data API v3 and your site’s HTTP referrers. Configure Firebase Realtime Database security rules separately; the database URL is not an access-control mechanism.
 
+Guests only need to scan the QR code; they do not configure Firebase or enter an API key. The QR code opens the current website origin. If a guest phone shows `https://example.firebaseio.com/` in settings, that deployment is missing the real `VITE_FIREBASE_DB_URL` or has not been redeployed with it. Until the shared database is reachable, the app reports that it is disconnected and will not claim a locally saved song was added to the shared queue.
+
 The DJ base playlist is loaded from the configured YouTube playlist. If it cannot be fetched, the player does not substitute unrelated tracks; check the playlist ID, API key, and playlist access. YouTube videos that disallow embedding may still be skipped by the player.
 
 ### Option 1: Via GitHub (Recommended)

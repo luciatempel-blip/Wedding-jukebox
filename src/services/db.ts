@@ -15,11 +15,27 @@ type SharedJukeboxConfig = Pick<
 >;
 
 function getSharedConfigDbUrl(config: JukeboxConfig): string {
-  return SHARED_CONFIG_DB_URL || config.firebaseDbUrl;
+  return isConfiguredFirebaseUrl(SHARED_CONFIG_DB_URL)
+    ? SHARED_CONFIG_DB_URL
+    : config.firebaseDbUrl;
 }
 
 function isConfiguredFirebaseUrl(url: string): boolean {
   return Boolean(url && !url.includes('example'));
+}
+
+export function isSharedDatabaseConfigured(config: JukeboxConfig): boolean {
+  return isConfiguredFirebaseUrl(config.firebaseDbUrl);
+}
+
+function getDatabaseUrl(config: JukeboxConfig): string | null {
+  if (isSharedDatabaseConfigured(config)) return config.firebaseDbUrl;
+  if (import.meta.env.DEV) return null;
+  throw new Error('This jukebox is not connected to its shared database. Please tell the host.');
+}
+
+function databaseUnavailableError(): Error {
+  return new Error('Could not reach the shared jukebox database. Please tell the host.');
 }
 
 function normalizeIdentity(value: string): string {
@@ -102,9 +118,10 @@ async function firebaseRest(dbUrl: string, path: string, method = 'GET', body?: 
 }
 
 export async function fetchQueue(config: JukeboxConfig): Promise<SongItem[]> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      const data = await firebaseRest(config.firebaseDbUrl, '/queue');
+      const data = await firebaseRest(dbUrl, '/queue');
       if (!data) return [];
       const list: SongItem[] = Object.keys(data).map(id => ({
         ...data[id],
@@ -112,7 +129,8 @@ export async function fetchQueue(config: JukeboxConfig): Promise<SongItem[]> {
       })).filter(s => s && s.title);
       return dedupeActiveQueue(list.sort((a, b) => (a.order || 0) - (b.order || 0)));
     } catch (err) {
-      console.warn('Firebase queue fetch error, falling back to local', err);
+      console.warn('Firebase queue fetch error', err);
+      throw databaseUnavailableError();
     }
   }
 
@@ -139,12 +157,14 @@ export async function addQueueSong(
     played: false
   };
 
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      const res = await firebaseRest(config.firebaseDbUrl, '/queue', 'POST', item);
+      const res = await firebaseRest(dbUrl, '/queue', 'POST', item);
       return res.name;
     } catch (err) {
-      console.warn('Firebase add song error, using local fallback', err);
+      console.warn('Firebase add song error', err);
+      throw databaseUnavailableError();
     }
   }
 
@@ -161,12 +181,14 @@ export async function updateQueueSong(
   id: string,
   patch: Partial<SongItem>
 ): Promise<void> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      await firebaseRest(config.firebaseDbUrl, `/queue/${id}`, 'PATCH', patch);
+      await firebaseRest(dbUrl, `/queue/${id}`, 'PATCH', patch);
       return;
     } catch (err) {
       console.warn('Firebase update song error', err);
+      throw databaseUnavailableError();
     }
   }
 
@@ -178,12 +200,14 @@ export async function updateQueueSong(
 }
 
 export async function removeQueueSong(config: JukeboxConfig, id: string): Promise<void> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      await firebaseRest(config.firebaseDbUrl, `/queue/${id}`, 'DELETE');
+      await firebaseRest(dbUrl, `/queue/${id}`, 'DELETE');
       return;
     } catch (err) {
       console.warn('Firebase delete song error', err);
+      throw databaseUnavailableError();
     }
   }
 
@@ -193,12 +217,14 @@ export async function removeQueueSong(config: JukeboxConfig, id: string): Promis
 }
 
 export async function clearEntireQueue(config: JukeboxConfig): Promise<void> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      await firebaseRest(config.firebaseDbUrl, '/queue', 'DELETE');
+      await firebaseRest(dbUrl, '/queue', 'DELETE');
       return;
     } catch (err) {
       console.warn('Firebase clear queue error', err);
+      throw databaseUnavailableError();
     }
   }
 
@@ -206,12 +232,14 @@ export async function clearEntireQueue(config: JukeboxConfig): Promise<void> {
 }
 
 export async function fetchSettings(config: JukeboxConfig): Promise<SettingsState> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      const data = await firebaseRest(config.firebaseDbUrl, '/settings');
+      const data = await firebaseRest(dbUrl, '/settings');
       return data || {};
     } catch (err) {
       console.warn('Firebase settings fetch error', err);
+      throw databaseUnavailableError();
     }
   }
   return getLocalSettings();
@@ -221,12 +249,14 @@ export async function saveSettingsPatch(
   config: JukeboxConfig,
   patch: Partial<SettingsState>
 ): Promise<void> {
-  if (config.firebaseDbUrl && !config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getDatabaseUrl(config);
+  if (dbUrl) {
     try {
-      await firebaseRest(config.firebaseDbUrl, '/settings', 'PATCH', patch);
+      await firebaseRest(dbUrl, '/settings', 'PATCH', patch);
       return;
     } catch (err) {
       console.warn('Firebase settings patch error', err);
+      throw databaseUnavailableError();
     }
   }
 

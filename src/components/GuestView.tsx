@@ -11,6 +11,7 @@ interface GuestViewProps {
   queue: SongItem[];
   onSongAdded: () => void;
   requestsPaused: boolean;
+  sharedDatabaseReady: boolean;
   showToast: (msg: string) => void;
 }
 
@@ -27,11 +28,13 @@ export const GuestView: React.FC<GuestViewProps> = ({
   nowPlaying,
   queue,
   onSongAdded,  requestsPaused,
+  sharedDatabaseReady,
   showToast
 }) => {
   const [activeTab, setActiveTab] = useState<'search' | 'queue'>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<SearchCategory>('all');
   const [addingKey, setAddingKey] = useState<string | null>(null);
@@ -62,18 +65,21 @@ export const GuestView: React.FC<GuestViewProps> = ({
   useEffect(() => {
     if (!searchQuery.trim() && selectedCategory === 'all') {
       setSearchResults([]);
+      setSearchError(null);
       setIsSearching(false);
       return;
     }
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
+      setSearchError(null);
       try {
         const results = await searchSongs(searchQuery, config, 15, selectedCategory);
         setSearchResults(results);
       } catch (err) {
         console.error('YouTube search error:', err);
         setSearchResults([]);
+        setSearchError(err instanceof Error ? err.message : 'Song search is unavailable. Please tell the host.');
       } finally {
         setIsSearching(false);
       }
@@ -154,7 +160,7 @@ export const GuestView: React.FC<GuestViewProps> = ({
       if (err instanceof DuplicateQueueSongError) {
         showToast('That song is already waiting in the queue!');
       } else {
-        showToast('Could not add song. Please try again.');
+        showToast(err instanceof Error ? err.message : 'Could not add song. Please tell the host.');
       }
     } finally {
       setAddingKey(null);
@@ -235,7 +241,9 @@ export const GuestView: React.FC<GuestViewProps> = ({
       ) : (
         <div className="bg-[#f5e6dc]/60 border border-[#ebdcd2] rounded-2xl p-4 text-center">
           <p className="text-xs font-semibold text-[#756c64]">
-            🎵 The music is ready! Request songs below to hear them at the celebration.
+            {sharedDatabaseReady
+              ? 'No song is playing right now. You can still add a request below.'
+              : 'The shared jukebox is not connected yet. Guests do not need to set anything up; the host needs to finish the one-time setup.'}
           </p>
         </div>
       )}
@@ -326,10 +334,10 @@ export const GuestView: React.FC<GuestViewProps> = ({
 
               {searchResults.length === 0 && !isSearching ? (
                 <div className="bg-white rounded-2xl p-6 text-center border border-[#ebdcd2]">
-                  <p className="text-sm font-medium text-[#756c64]">
-                    {searchQuery.trim()
+                  <p className={`text-sm font-medium ${searchError ? 'text-[#b85433]' : 'text-[#756c64]'}`}>
+                    {searchError || (searchQuery.trim()
                       ? `No videos found for "${searchQuery}". Check the spelling or try another song title!`
-                      : `No songs found in this genre. Try another category or search for a song.`}
+                      : `No songs found in this genre. Try another category or search for a song.`)}
                   </p>
                 </div>
               ) : (

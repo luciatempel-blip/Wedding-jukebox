@@ -1,6 +1,7 @@
 import { JukeboxConfig } from './types';
 
 export const SHARED_CONFIG_DB_URL = (import.meta.env.VITE_FIREBASE_DB_URL || '').trim();
+const BUILD_YOUTUBE_API_KEY = (import.meta.env.VITE_YOUTUBE_API_KEY || '').trim();
 
 export const DEFAULT_CONFIG: JukeboxConfig = {
   coupleNames: "Rudi and Lucia",
@@ -25,7 +26,16 @@ export function loadConfig(): JukeboxConfig {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { ...DEFAULT_CONFIG, ...parsed };
+      return {
+        ...DEFAULT_CONFIG,
+        ...parsed,
+        ...(SHARED_CONFIG_DB_URL && !SHARED_CONFIG_DB_URL.includes('example')
+          ? { firebaseDbUrl: SHARED_CONFIG_DB_URL }
+          : {}),
+        ...(BUILD_YOUTUBE_API_KEY && !BUILD_YOUTUBE_API_KEY.startsWith('MY_')
+          ? { youtubeApiKey: BUILD_YOUTUBE_API_KEY }
+          : {}),
+      };
     }
   } catch (e) {
     console.warn('Failed to read config from localStorage', e);

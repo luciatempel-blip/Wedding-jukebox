@@ -431,68 +431,73 @@ export async function searchSongs(
       }
 
       const res = await fetch(url.toString());
-      if (res.ok) {
-        const data = await res.json();
-        const items: any[] = data.items || [];
-        const seen = new Set<string>();
-        const results: SearchResult[] = [];
+      if (!res.ok) {
+        throw new Error(`YouTube search returned HTTP ${res.status}`);
+      }
 
-        // Add curated matches at the top if any
-        for (const c of matchedCurated) {
-          seen.add(c.videoId || c.key);
-          results.push(c);
+      const data = await res.json();
+      const items: any[] = data.items || [];
+      const seen = new Set<string>();
+      const results: SearchResult[] = [];
+
+      // Add curated matches at the top if any
+      for (const c of matchedCurated) {
+        seen.add(c.videoId || c.key);
+        results.push(c);
+      }
+
+      for (const item of items) {
+        const videoId = item.id?.videoId;
+        if (!videoId || seen.has(videoId)) continue;
+        seen.add(videoId);
+
+        const rawTitle = decodeHtml(item.snippet?.title || '');
+        const rawChannel = decodeHtml(item.snippet?.channelTitle || '').replace(/ - Topic$/, '');
+
+        if (JUNK_REGEX.test(`${rawTitle} ${rawChannel}`)) continue;
+
+        // Attempt to extract Artist - Title if separated by hyphen
+        let title = rawTitle;
+        let artist = rawChannel;
+
+        if (rawTitle.includes(' - ')) {
+          const parts = rawTitle.split(' - ');
+          artist = parts[0].trim();
+          title = parts.slice(1).join(' - ').replace(/[\(\[].*?[\)\]]/g, ' ').trim();
         }
 
-        for (const item of items) {
-          const videoId = item.id?.videoId;
-          if (!videoId || seen.has(videoId)) continue;
-          seen.add(videoId);
+        const thumbs = item.snippet?.thumbnails || {};
+        const art = (thumbs.high || thumbs.medium || thumbs.default || {}).url || '';
 
-          const rawTitle = decodeHtml(item.snippet?.title || '');
-          const rawChannel = decodeHtml(item.snippet?.channelTitle || '').replace(/ - Topic$/, '');
-          
-          if (JUNK_REGEX.test(`${rawTitle} ${rawChannel}`)) continue;
+        results.push({
+          key: `yt:${videoId}`,
+          title,
+          artist,
+          art,
+          videoId,
+          durationMs: 220000 // Standard fallback duration until loaded
+        });
+      }
 
-          // Attempt to extract Artist - Title if separated by hyphen
-          let title = rawTitle;
-          let artist = rawChannel;
-
-          if (rawTitle.includes(' - ')) {
-            const parts = rawTitle.split(' - ');
-            artist = parts[0].trim();
-            title = parts.slice(1).join(' - ').replace(/[\(\[].*?[\)\]]/g, ' ').trim();
-          }
-
-          const thumbs = item.snippet?.thumbnails || {};
-          const art = (thumbs.high || thumbs.medium || thumbs.default || {}).url || '';
-
-          results.push({
-            key: `yt:${videoId}`,
-            title,
-            artist,
-            art,
-            videoId,
-            durationMs: 220000 // Standard fallback duration until loaded
-          });
-        }
-
-        if (results.length > 0) {
-          searchCache.set(cacheKey, results);
-          return results;
-        }
+      if (results.length > 0) {
+        searchCache.set(cacheKey, results);
+        return results;
       }
     } catch (ytErr) {
-      console.warn('YouTube search API error, falling back to curated list:', ytErr);
+      console.warn('YouTube search API error:', ytErr);
+      if (matchedCurated.length > 0) return matchedCurated;
+      throw new Error('YouTube search is unavailable. Please tell the host to check the shared API key and YouTube API access.');
     }
+  } else if (matchedCurated.length === 0) {
+    throw new Error('YouTube search is not configured yet. Please tell the host to finish jukebox setup.');
   }
 
-  // Fallback: Filter from curated wedding list if YouTube API is offline or quota reached
+  // Keep relevant curated matches available when the API is unavailable.
   if (matchedCurated.length > 0) {
     return matchedCurated;
   }
 
-  if (category !== 'all') return [];
-  return CURATED_WEDDING_PICKS.slice(0, limit);
+  return [];
 }
 
 /**

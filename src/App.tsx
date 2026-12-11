@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ViewMode, JukeboxConfig, SongItem, NowPlaying, SettingsState, RemoteCommand } from './types';
 import { loadConfig, saveConfig } from './config';
-import { fetchQueue, fetchSettings, fetchSharedConfig, saveSettingsPatch, saveSharedConfig } from './services/db';
+import { fetchQueue, fetchSettings, fetchSharedConfig, isSharedDatabaseConfigured, saveSettingsPatch, saveSharedConfig } from './services/db';
 import { getPlayerEngine, DEVICE_ID } from './services/playerEngine';
 import { Navigation } from './components/Navigation';
 import { GuestView } from './components/GuestView';
@@ -19,6 +19,7 @@ export default function App() {
   const [config, setConfig] = useState<JukeboxConfig>(loadConfig);
   const [currentView, setCurrentView] = useState<ViewMode>('guest');
   const [queue, setQueue] = useState<SongItem[]>([]);
+  const [sharedDatabaseReady, setSharedDatabaseReady] = useState(false);
   const [requestsPaused, setRequestsPaused] = useState(false);
   const [settings, setSettings] = useState<SettingsState>({});
   const [adminUnlocked, setAdminUnlocked] = useState(() => {
@@ -69,8 +70,10 @@ export default function App() {
     try {
       const list = await fetchQueue(config);
       setQueue(list);
+      setSharedDatabaseReady(isSharedDatabaseConfigured(config));
     } catch (e) {
       console.warn('Queue refresh failed', e);
+      setSharedDatabaseReady(false);
     }
   }, [config]);
 
@@ -223,6 +226,19 @@ export default function App() {
 
       {/* Main View Router */}
       <main className="flex-1 w-full">
+        {!sharedDatabaseReady && (
+          <div
+            role="status"
+            className="mx-auto mt-4 max-w-3xl rounded-xl border border-[#b85433]/30 bg-[#f5e6dc] px-4 py-3 text-sm text-[#65402f]"
+          >
+            <p className="font-bold">The jukebox is not connected to its shared database.</p>
+            <p className="mt-1">
+              Guests do not need to configure anything. The host needs to set a real Firebase Realtime Database URL as
+              <code className="mx-1 font-mono">VITE_FIREBASE_DB_URL</code>
+              in Vercel and redeploy. If it is already set, check Firebase access rules.
+            </p>
+          </div>
+        )}
         {currentView === 'guest' && (
           <GuestView
             config={config}
@@ -230,6 +246,7 @@ export default function App() {
             queue={queue}
             onSongAdded={refreshQueue}
             requestsPaused={requestsPaused}
+            sharedDatabaseReady={sharedDatabaseReady}
             showToast={showToast}
           />
         )}
