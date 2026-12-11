@@ -24,9 +24,9 @@ Set the following environment variables in **Vercel → your project → Setting
 | --- | --- |
 | `VITE_FIREBASE_DB_URL` | Your Firebase Realtime Database URL |
 
-Select the environments to use (typically Production, Preview, and Development), then redeploy. The shared Firebase URL must be available to every guest device. For local development, copy `.env.example` to `.env.local` and fill in the values there; `.env.local` is ignored by Git.
+Select the environments to use (typically Production, Preview, and Development), then redeploy. This shared URL is the bootstrap connection every browser uses to load `/config`; it must be set in hosting and cannot be established by a browser-local setting alone. For local development, copy `.env.example` to `.env.local` and fill in the values there; `.env.local` is ignored by Git.
 
-After deploying, enter the YouTube API key and playlist in the admin configuration once. The app saves these settings to the shared Firebase `/config` path, and other browsers pick them up automatically. `VITE_YOUTUBE_API_KEY` remains available as an optional fallback. YouTube search calls run in guest browsers, so the key is visible to users; restrict it in Google Cloud to the YouTube Data API v3 and your site’s HTTP referrers. Configure Firebase Realtime Database security rules separately; the database URL is not an access-control mechanism.
+After deploying, enter the YouTube API key, playlist, active database URL, and prohibited words in the admin configuration once. The app saves them to the shared Firebase `/config` path, and other browsers pick them up automatically. Guest limits are synced there too. `VITE_YOUTUBE_API_KEY` remains available as an optional fallback. YouTube search calls run in guest browsers, so the key is visible to users; restrict it in Google Cloud to the YouTube Data API v3 and your site’s HTTP referrers. Configure Firebase Realtime Database security rules separately; the database URL is not an access-control mechanism.
 
 The DJ base playlist is loaded from the configured YouTube playlist. If it cannot be fetched, the player does not substitute unrelated tracks; check the playlist ID, API key, and playlist access. YouTube videos that disallow embedding may still be skipped by the player.
 

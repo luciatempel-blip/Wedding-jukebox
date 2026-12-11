@@ -118,7 +118,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
               className="w-full bg-white p-2.5 rounded-xl border border-[#ebdcd2] text-xs focus:border-[#476127] outline-hidden font-mono"
             />
             <p className="text-[10px] text-[#756c64] mt-1">
-              For settings to sync, every deployed browser must use this same database URL. Set VITE_FIREBASE_DB_URL in your hosting settings.
+              This active database connection is shared with every browser. VITE_FIREBASE_DB_URL in hosting remains the shared-settings bootstrap address.
             </p>
           </div>
 

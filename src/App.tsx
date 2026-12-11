@@ -106,21 +106,22 @@ export default function App() {
       const shared = await fetchSharedConfig(config);
       if (!shared) return;
       const nextConfig = { ...config, ...shared };
-      if (
+      const bannedWordsChanged = shared.bannedWords !== undefined && (
+        shared.bannedWords.length !== config.bannedWords.length ||
+        shared.bannedWords.some((word, index) => word !== config.bannedWords[index])
+      );
+      const changed =
         nextConfig.youtubeApiKey !== config.youtubeApiKey ||
         nextConfig.basePlaylistId !== config.basePlaylistId ||
-        nextConfig.regionCode !== config.regionCode
-      ) {
+        nextConfig.regionCode !== config.regionCode ||
+        bannedWordsChanged ||
+        nextConfig.firebaseDbUrl !== config.firebaseDbUrl ||
+        nextConfig.replayAfterMinutes !== config.replayAfterMinutes ||
+        nextConfig.maxSongsPerGuest !== config.maxSongsPerGuest;
+      if (changed) {
         engine.updateConfig(nextConfig);
+        setConfig(current => ({ ...current, ...shared }));
       }
-      setConfig(current => {
-        const next = { ...current, ...shared };
-        return next.youtubeApiKey !== current.youtubeApiKey ||
-          next.basePlaylistId !== current.basePlaylistId ||
-          next.regionCode !== current.regionCode
-          ? next
-          : current;
-      });
     } catch (e) {
       console.warn('Shared configuration refresh failed', e);
     }
@@ -170,20 +171,16 @@ export default function App() {
     showToast(nextState ? 'Guest requests paused' : 'Guest requests resumed');
   };
 
-  const handleUpdateConfig = (newCfg: JukeboxConfig) => {
+  const handleSaveConfig = async (newCfg: JukeboxConfig): Promise<string> => {
     setConfig(newCfg);
     saveConfig(newCfg);
     engine.updateConfig(newCfg);
-  };
-
-  const handleSaveConfig = async (newCfg: JukeboxConfig): Promise<string> => {
-    handleUpdateConfig(newCfg);
     try {
       await saveSharedConfig(newCfg);
-      return 'Configuration saved to Firebase. Other devices using the same database will receive it.';
+      return 'Shared configuration saved. Other devices will receive it.';
     } catch (e) {
       console.error('Failed to share configuration', e);
-      return 'Saved on this device only. Check the shared Firebase URL and database rules to sync it.';
+      return 'Saved on this device only. Check the shared Firebase bootstrap URL and database rules to sync it.';
     }
   };
 
@@ -254,7 +251,7 @@ export default function App() {
         {currentView === 'admin' && (
           <AdminView
             config={config}
-            onUpdateConfig={handleUpdateConfig}
+            onUpdateConfig={handleSaveConfig}
             onOpenConfig={() => setIsConfigOpen(true)}
             showToast={showToast}
           />

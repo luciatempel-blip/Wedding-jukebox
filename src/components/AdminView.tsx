@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { JukeboxConfig } from '../types';
-import { saveConfig } from '../config';
 import { Shield, Ban, Users, Settings } from 'lucide-react';
 
 interface AdminViewProps {
   config: JukeboxConfig;
-  onUpdateConfig: (cfg: JukeboxConfig) => void;
+  onUpdateConfig: (cfg: JukeboxConfig) => Promise<string>;
   onOpenConfig: () => void;
   showToast: (msg: string) => void;
 }
@@ -22,7 +21,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [replayMinutes, setReplayMinutes] = useState(config.replayAfterMinutes || 30);
   const [maxSongs, setMaxSongs] = useState(config.maxSongsPerGuest || 0);
 
-  const handleAddBanned = (e: React.FormEvent) => {
+  useEffect(() => {
+    setBannedWords(config.bannedWords || []);
+    setReplayMinutes(config.replayAfterMinutes || 30);
+    setMaxSongs(config.maxSongsPerGuest || 0);
+  }, [config.bannedWords, config.replayAfterMinutes, config.maxSongsPerGuest]);
+
+  const handleAddBanned = async (e: React.FormEvent) => {
     e.preventDefault();
     const word = newBannedWord.trim().toLowerCase();
     if (!word || bannedWords.includes(word)) return;
@@ -30,29 +35,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setBannedWords(updated);
     setNewBannedWord('');
     const newCfg = { ...config, bannedWords: updated };
-    onUpdateConfig(newCfg);
-    saveConfig(newCfg);
-    showToast(`Added "${word}" to banned filter`);
+    showToast(await onUpdateConfig(newCfg));
   };
 
-  const handleRemoveBanned = (word: string) => {
+  const handleRemoveBanned = async (word: string) => {
     const updated = bannedWords.filter(w => w !== word);
     setBannedWords(updated);
     const newCfg = { ...config, bannedWords: updated };
-    onUpdateConfig(newCfg);
-    saveConfig(newCfg);
-    showToast(`Removed "${word}" from filter`);
+    showToast(await onUpdateConfig(newCfg));
   };
 
-  const handleSaveRules = () => {
+  const handleSaveRules = async () => {
     const newCfg: JukeboxConfig = {
       ...config,
       replayAfterMinutes: Number(replayMinutes),
       maxSongsPerGuest: Number(maxSongs)
     };
-    onUpdateConfig(newCfg);
-    saveConfig(newCfg);
-    showToast('Guest request rules updated successfully!');
+    showToast(await onUpdateConfig(newCfg));
   };
 
   return (

@@ -1,5 +1,7 @@
 import { JukeboxConfig } from './types';
 
+export const SHARED_CONFIG_DB_URL = (import.meta.env.VITE_FIREBASE_DB_URL || '').trim();
+
 export const DEFAULT_CONFIG: JukeboxConfig = {
   coupleNames: "Rudi and Lucia",
   siteTitle: "Scheepers JukeBox",

@@ -1,8 +1,26 @@
 import { JukeboxConfig, SongItem, SettingsState } from '../types';
+import { SHARED_CONFIG_DB_URL } from '../config';
 
 const LS_QUEUE_KEY = 'wedding_jukebox_local_queue';
 const LS_SETTINGS_KEY = 'wedding_jukebox_local_settings';
-type SharedJukeboxConfig = Pick<JukeboxConfig, 'youtubeApiKey' | 'basePlaylistId' | 'regionCode'>;
+type SharedJukeboxConfig = Pick<
+  JukeboxConfig,
+  | 'youtubeApiKey'
+  | 'basePlaylistId'
+  | 'regionCode'
+  | 'bannedWords'
+  | 'firebaseDbUrl'
+  | 'replayAfterMinutes'
+  | 'maxSongsPerGuest'
+>;
+
+function getSharedConfigDbUrl(config: JukeboxConfig): string {
+  return SHARED_CONFIG_DB_URL || config.firebaseDbUrl;
+}
+
+function isConfiguredFirebaseUrl(url: string): boolean {
+  return Boolean(url && !url.includes('example'));
+}
 
 function normalizeIdentity(value: string): string {
   return (value || '')
@@ -219,27 +237,39 @@ export async function saveSettingsPatch(
 export async function fetchSharedConfig(
   config: JukeboxConfig
 ): Promise<Partial<SharedJukeboxConfig> | null> {
-  if (!config.firebaseDbUrl || config.firebaseDbUrl.includes('example')) return null;
-  const data = await firebaseRest(config.firebaseDbUrl, '/config');
+  const dbUrl = getSharedConfigDbUrl(config);
+  if (!isConfiguredFirebaseUrl(dbUrl)) return null;
+  const data = await firebaseRest(dbUrl, '/config');
   if (!data || typeof data !== 'object') return null;
 
   const shared: Partial<SharedJukeboxConfig> = {};
   if (typeof data.youtubeApiKey === 'string') shared.youtubeApiKey = data.youtubeApiKey;
   if (typeof data.basePlaylistId === 'string') shared.basePlaylistId = data.basePlaylistId;
   if (typeof data.regionCode === 'string') shared.regionCode = data.regionCode;
+  if (Array.isArray(data.bannedWords) && data.bannedWords.every((word: unknown) => typeof word === 'string')) {
+    shared.bannedWords = data.bannedWords;
+  }
+  if (typeof data.firebaseDbUrl === 'string') shared.firebaseDbUrl = data.firebaseDbUrl;
+  if (typeof data.replayAfterMinutes === 'number') shared.replayAfterMinutes = data.replayAfterMinutes;
+  if (typeof data.maxSongsPerGuest === 'number') shared.maxSongsPerGuest = data.maxSongsPerGuest;
   return shared;
 }
 
 export async function saveSharedConfig(config: JukeboxConfig): Promise<void> {
-  if (!config.firebaseDbUrl || config.firebaseDbUrl.includes('example')) {
+  const dbUrl = getSharedConfigDbUrl(config);
+  if (!isConfiguredFirebaseUrl(dbUrl)) {
     throw new Error('Configure a shared Firebase Realtime Database URL before sharing settings.');
   }
   const sharedConfig: SharedJukeboxConfig = {
     youtubeApiKey: config.youtubeApiKey,
     basePlaylistId: config.basePlaylistId,
-    regionCode: config.regionCode
+    regionCode: config.regionCode,
+    bannedWords: config.bannedWords,
+    firebaseDbUrl: config.firebaseDbUrl,
+    replayAfterMinutes: config.replayAfterMinutes,
+    maxSongsPerGuest: config.maxSongsPerGuest
   };
-  await firebaseRest(config.firebaseDbUrl, '/config', 'PATCH', sharedConfig);
+  await firebaseRest(dbUrl, '/config', 'PATCH', sharedConfig);
 }
 
 export async function shuffleActiveQueue(config: JukeboxConfig): Promise<number> {
